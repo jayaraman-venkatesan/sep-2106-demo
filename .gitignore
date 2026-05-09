@@ -1,0 +1,16 @@
+# .NET build outputs
+bin/
+obj/
+*.user
+*.suo
+*.pidb
+*.userprefs
+.vs/
+.vscode/
+
+# Rider / Resharper
+.idea/
+*.DotSettings.user
+
+# macOS noise
+.DS_Store
