@@ -1,32 +1,36 @@
 # SEP-2106 Output Schema Relaxation — C# SDK demo
 
-A small console app that walks through what the [Model Context Protocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) puts on the wire when a tool returns a non-object value (an integer, a string, an array, a nullable record), under [SEP-2106 — *Tools `inputSchema` & `outputSchema` Conform to JSON Schema 2020-12*](https://github.com/modelcontextprotocol/modelcontextprotocol/issues/2106).
+A small console app that walks through what the [Model Context Protocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) puts on the wire when a tool returns a non-object value (an integer, a string, an array, a nullable record), under [SEP-2106 — _Tools `inputSchema` & `outputSchema` Conform to JSON Schema 2020-12_](https://github.com/modelcontextprotocol/modelcontextprotocol/issues/2106).
 
 The demo spins up an MCP server and an MCP client in the same process over an in-memory pipe, registers five tools whose return types span the interesting shapes, and prints two phases:
 
 1. **Advertising phase** — the `outputSchema` the server publishes during `tools/list`.
 2. **Invocation phase** — the `structuredContent` the server emits during `tools/call`.
 
-Compare each printed payload against the *"What would happen pre-SEP-2106"* footer to see the `{"result": ...}` envelope the new SDK no longer adds.
+Compare each printed payload against the _"What would happen pre-SEP-2106"_ footer to see the `{"result": ...}` envelope the new SDK no longer adds.
 
 ## What this demonstrates
 
-| Tool | C# return type | Observable change |
-|---|---|---|
-| `get_temperature_f` | `int` | Schema is `{"type":"integer"}` (was wrapped); value is `72` (was `{"result":72}`). |
-| `get_city_name` | `string` | Schema is `{"type":"string"}`; value is `"Paris"`. |
-| `get_forecast_hours` | `string[]` | Schema is `{"type":"array","items":{"type":"string"}}`; value is the raw array. |
+| Tool                   | C# return type    | Observable change                                                                         |
+| ---------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| `get_temperature_f`    | `int`             | Schema is `{"type":"integer"}` (was wrapped); value is `72` (was `{"result":72}`).        |
+| `get_city_name`        | `string`          | Schema is `{"type":"string"}`; value is `"Paris"`.                                        |
+| `get_forecast_hours`   | `string[]`        | Schema is `{"type":"array","items":{"type":"string"}}`; value is the raw array.           |
 | `get_optional_weather` | `WeatherReading?` | Object/null path — null case emits no `structuredContent` at all (was `{"result":null}`). |
-| `get_weather` | `WeatherReading` | Object case — unchanged from pre-SEP-2106. Shown for contrast. |
+| `get_weather`          | `WeatherReading`  | Object case — unchanged from pre-SEP-2106. Shown for contrast.                            |
 
-A captured run of the program is saved verbatim in [`RESULT.md`](RESULT.md), with side-by-side before/after tables for each tool.
+Two captured runs are committed to this repo so you don't have to set up the local SDK build to see the comparison:
+
+- [`pre-2106.md`](pre-2106.md) — the demo running against the **released** `ModelContextProtocol 1.3.0` package on NuGet (pre-SEP-2106). Shows the `{"result": ...}` envelope.
+- [`post-2106.md`](post-2106.md) — the demo running against the **locally-amended SDK** on branch `feature/sep-2106-output-schema-relaxation`. Shows natural shapes flowing through unwrapped.
+
+`Program.cs` is identical for both runs — the only difference is the SDK reference inside `Sep2106Demo.csproj`.
 
 ## Prerequisites
 
 - .NET 10 SDK.
-- A local clone of [`modelcontextprotocol/csharp-sdk`](https://github.com/modelcontextprotocol/csharp-sdk) at `../opensource/csharp-sdk/` (relative to this repo's location on disk), checked out to a branch that contains the SEP-2106 changes.
-   - The relevant branch in this author's fork is `feature/sep-2106-output-schema-relaxation`. As of the time this repo was written, the changes were not yet merged upstream.
-- The csproj uses `<ProjectReference>` against the locally-built SDK — no NuGet packages of the SDK are pulled in.
+- For the **pre-SEP-2106 baseline run** (default): nothing else — the csproj pulls `ModelContextProtocol 1.3.0` from NuGet automatically.
+- For the **post-SEP-2106 run**: a local clone of [`modelcontextprotocol/csharp-sdk`](https://github.com/modelcontextprotocol/csharp-sdk) at `../opensource/csharp-sdk/` (relative to this repo's location on disk), checked out to a branch that contains the SEP-2106 changes (e.g. `feature/sep-2106-output-schema-relaxation` in this author's fork). Then swap the csproj to use the `ProjectReference` line that's currently commented out.
 
 ## Running it
 
@@ -34,21 +38,27 @@ A captured run of the program is saved verbatim in [`RESULT.md`](RESULT.md), wit
 dotnet run
 ```
 
-Or to refresh the captured output in `RESULT.md`:
+That runs against whatever SDK reference is active in `Sep2106Demo.csproj`. The current default is the released NuGet package.
 
-```bash
-dotnet run > /tmp/run.txt
-# then format /tmp/run.txt into RESULT.md however you prefer
+To toggle to the locally-amended SDK, edit `Sep2106Demo.csproj`:
+
+```xml
+<!-- swap which line is commented -->
+<!-- <PackageReference Include="ModelContextProtocol" Version="1.3.0" /> -->
+<ProjectReference Include="..\opensource\csharp-sdk\src\ModelContextProtocol\ModelContextProtocol.csproj" />
 ```
+
+Then `dotnet build` once to refresh the reference, and `dotnet run` again.
 
 ## File layout
 
 ```
 .
-├── README.md         — this file
-├── RESULT.md         — captured output of `dotnet run`, with before/after tables
-├── Sep2106Demo.csproj — project file with ProjectReference to the local SDK
-└── Program.cs        — single-file demo: server + client + the two phases
+├── README.md          — this file
+├── pre-2106.md        — captured run against released ModelContextProtocol 1.3.0
+├── post-2106.md       — captured run against locally-amended SDK (SEP-2106 branch)
+├── Sep2106Demo.csproj — project file (toggle PackageReference vs ProjectReference)
+└── Program.cs         — single-file demo: server + client + the two phases
 ```
 
 ## Why this exists

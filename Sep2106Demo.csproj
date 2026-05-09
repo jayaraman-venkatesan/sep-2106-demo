@@ -9,7 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Project reference to the locally-amended SDK that contains the SEP-2106 fix -->
+    <!-- Released ModelContextProtocol package (pre-SEP-2106). Swap the PackageReference below
+         for the commented-out ProjectReference to run against the locally-amended SDK that
+         contains the SEP-2106 fix. -->
+    <!-- <PackageReference Include="ModelContextProtocol" Version="1.3.0" /> -->
     <ProjectReference Include="..\opensource\csharp-sdk\src\ModelContextProtocol\ModelContextProtocol.csproj" />
   </ItemGroup>
 
